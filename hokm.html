@@ -352,8 +352,10 @@ const em=n=>[...new TextEncoder().encode(n.trim().toLowerCase())].map(b=>b.toStr
 $('alogin').onclick=()=>auth(0);$('areg').onclick=()=>auth(1);$('ax').onclick=()=>ov('auth',0);
 async function auth(up){const n=$('au').value.trim(),p=$('ap').value,m=$('amsg');if(!n||p.length<6)return m.textContent='نام و رمز (حداقل ۶ حرف) را وارد کن';
 const r=up?await sb.auth.signUp({email:em(n),password:p}):await sb.auth.signInWithPassword({email:em(n),password:p});
-if(r.error)return m.textContent=up?'این نام قبلاً ثبت شده':'نام یا رمز اشتباه است';
-if(up){const{error}=await sb.from('hk_profiles').insert({id:r.data.user.id,name:n});if(error)return m.textContent='این نام قبلاً ثبت شده'}
+if(r.error){const t=r.error.message||'';return m.textContent=(/already|registered/i.test(t)?'این نام قبلاً ثبت شده':up?'خطا در ثبت‌نام':'نام یا رمز اشتباه است')+' ['+t+']'}
+if(!r.data.session)return m.textContent='تأیید ایمیل در Supabase روشن است؛ Confirm email را خاموش کن';
+const uid=r.data.user.id,{data:pr}=await sb.from('hk_profiles').select('id').eq('id',uid).maybeSingle();
+if(!pr){const{error}=await sb.from('hk_profiles').insert({id:uid,name:n});if(error)return m.textContent='خطا در ساخت پروفایل ['+error.message+']'}
 m.textContent='';await boot();if(P)ov('auth',0)}
 async function boot(){try{const{data:{session}}=await sb.auth.getSession();if(!session)return;U=session.user;
 const{data}=await sb.from('hk_profiles').select('*').eq('id',U.id).maybeSingle();if(!data||data.banned){await sb.auth.signOut();P=null;$('amsg').textContent='حساب مسدود است یا وجود ندارد';return}
